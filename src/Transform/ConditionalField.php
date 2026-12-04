@@ -39,10 +39,13 @@ class ConditionalField extends RecursiveTransform
 
     public function transformConfig($config)
     {
-        if ($this->getBuilder()->fieldExists($config['field']) && $this->getBuilder()->getField($config['field'])->hasCustomKey()) {
+        $builder = $this->getBuilder();
+        $fieldName = $config['field'];
+
+        if (!$builder->fieldExists($fieldName)) {
+            $config['_field_does_not_exist'] = $fieldName;
+        } elseif ($builder->getField($fieldName)->hasCustomKey()) {
             $config['_has_custom_key'] = true;
-        } else if (!$this->getBuilder()->fieldExists($config['field'])) {
-            $config['_field_does_not_exist'] = $config['field'];
         }
 
         return $config;
