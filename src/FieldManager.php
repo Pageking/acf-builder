@@ -130,6 +130,10 @@ class FieldManager
      */
     public function fieldNameExists($name)
     {
+        if (get_class($this) === __CLASS__) {
+            return $this->findFieldIndex($name) !== null;
+        }
+
         try {
             $this->getFieldIndex($name);
         } catch (FieldNotFoundException $e) {
@@ -195,12 +199,22 @@ class FieldManager
      */
     public function getFieldIndex($name)
     {
+        $index = $this->findFieldIndex($name);
+        if ($index !== null) {
+            return $index;
+        }
+
+        throw new FieldNotFoundException("Field `{$name}` not found.");
+    }
+
+    private function findFieldIndex($name)
+    {
         foreach ($this->getFields() as $index => $field) {
             if ($field->getName() === $name) {
                 return $index;
             }
         }
 
-        throw new FieldNotFoundException("Field `{$name}` not found.");
+        return null;
     }
 }
