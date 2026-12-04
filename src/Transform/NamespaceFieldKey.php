@@ -30,9 +30,31 @@ class NamespaceFieldKey extends RecursiveTransform
 
     public function transform($config)
     {
-        $config = parent::transform($config);
+        if (get_class($this) !== __CLASS__ || !is_array($config)) {
+            $config = parent::transform($config);
+            return $this->secondTransformPass($config, $config);
+        }
 
-        $config = $this->secondTransformPass($config, $config);
+        $hasUnresolvedField = false;
+        return $this->transformNamespace($config, array_fill_keys($this->keys, true), $hasUnresolvedField);
+    }
+
+    private function transformNamespace(array $config, array $keys, &$parentHasUnresolvedField)
+    {
+        $hasUnresolvedField = array_key_exists('_field_does_not_exist', $config);
+
+        foreach ($config as $key => $value) {
+            if (isset($keys[$key]) && $this->shouldTransformValue($key, $config)) {
+                $config[$key] = $this->transformValue($value);
+            } elseif (is_array($value)) {
+                $config[$key] = $this->transformNamespace($value, $keys, $hasUnresolvedField);
+            }
+        }
+
+        if ($hasUnresolvedField) {
+            $parentHasUnresolvedField = true;
+            return $this->secondTransformPass($config, $config);
+        }
 
         return $config;
     }
@@ -83,16 +105,24 @@ class NamespaceFieldKey extends RecursiveTransform
 
     private function secondTransformPass(array $config, array $parentConfig)
     {
+        if (!array_key_exists('_field_does_not_exist', $config)) {
+            foreach ($config as $key => $value) {
+                if ($this->shouldRecurse($value, $key)) {
+                    $config[$key] = $this->secondTransformPass($value, $parentConfig);
+                }
+            }
+
+            return $config;
+        }
+
         foreach ($config as $key => &$value) {
-            if (array_key_exists('_field_does_not_exist', $config)) {
-                foreach ($parentConfig as $parentField) {
-                    if (
-                        is_array($parentField) &&
-                        array_key_exists('name', $parentField) &&
-                        $parentField['name'] === $config['_field_does_not_exist']
-                    ) {
-                        $config['field'] = $parentField['key'];
-                    }
+            foreach ($parentConfig as $parentField) {
+                if (
+                    is_array($parentField) &&
+                    array_key_exists('name', $parentField) &&
+                    $parentField['name'] === $config['_field_does_not_exist']
+                ) {
+                    $config['field'] = $parentField['key'];
                 }
             }
 
