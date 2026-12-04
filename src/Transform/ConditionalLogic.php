@@ -30,7 +30,26 @@ class ConditionalLogic extends IterativeTransform
 
     public function transform($config)
     {
-        return parent::transform($config);
+        if (get_class($this) !== __CLASS__ || !is_array($config)) {
+            return parent::transform($config);
+        }
+
+        return $this->transformConditions($config);
+    }
+
+    private function transformConditions(array $config)
+    {
+        foreach ($config as $key => $value) {
+            if ($key === 'conditional_logic') {
+                if (is_array($value) || is_object($value)) {
+                    $config[$key] = $this->transformValue($value);
+                }
+            } elseif (is_array($value) && !in_array($key, $this->dontRecurseKeys, true)) {
+                $config[$key] = $this->transformConditions($value);
+            }
+        }
+
+        return $config;
     }
 
     /**
