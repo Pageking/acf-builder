@@ -2,6 +2,9 @@
 
 namespace StoutLogic\AcfBuilder\Transform;
 
+use StoutLogic\AcfBuilder\FieldsBuilder;
+use StoutLogic\AcfBuilder\FlexibleContentBuilder;
+
 /**
  * Namespace a field key by appending the namespace consisting of 'field'
  * and the Builder's name before the defined key.
@@ -35,19 +38,34 @@ class NamespaceFieldKey extends RecursiveTransform
             return $this->secondTransformPass($config, $config);
         }
 
+        $builder = $this->getBuilder();
+        $builderClass = get_class($builder);
+        // Core builders expose a stable name throughout a transform. Keep calling custom builders per value.
+        $groupName = $builderClass === FieldsBuilder::class || $builderClass === FlexibleContentBuilder::class
+            ? $builder->getName()
+            : null;
+        $namespace = is_string($groupName) && $groupName
+            ? strtolower('field_' . str_replace(' ', '_', $groupName) . '_')
+            : null;
         $hasUnresolvedField = false;
-        return $this->transformNamespace($config, array_fill_keys($this->keys, true), $hasUnresolvedField);
+        return $this->transformNamespace($config, array_fill_keys($this->keys, true), $namespace, $hasUnresolvedField);
     }
 
-    private function transformNamespace(array $config, array $keys, &$parentHasUnresolvedField)
+    private function transformNamespace(array $config, array $keys, &$namespace, &$parentHasUnresolvedField)
     {
         $hasUnresolvedField = array_key_exists('_field_does_not_exist', $config);
 
         foreach ($config as $key => $value) {
             if (isset($keys[$key]) && $this->shouldTransformValue($key, $config)) {
-                $config[$key] = $this->transformValue($value);
+                // Non-string values can run user code during conversion and change the builder.
+                if (!is_string($value)) {
+                    $namespace = null;
+                }
+                $config[$key] = $namespace !== null
+                    ? $namespace . strtolower(preg_replace('/^field_|^group_/', '', $value))
+                    : $this->transformValue($value);
             } elseif (is_array($value)) {
-                $config[$key] = $this->transformNamespace($value, $keys, $hasUnresolvedField);
+                $config[$key] = $this->transformNamespace($value, $keys, $namespace, $hasUnresolvedField);
             }
         }
 

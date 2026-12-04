@@ -61,4 +61,33 @@ class NamespaceFieldKeyTest extends TestCase
             '_has_custom_key' => false,
         ]));
     }
+
+    public function testGroupNameChangesDuringValueConversion()
+    {
+        $builder = new \StoutLogic\AcfBuilder\FlexibleContentBuilder(
+            'before',
+            'flexible_content',
+            ['button_label' => 'Add']
+        );
+        $value = new class($builder) {
+            private $builder;
+
+            public function __construct($builder)
+            {
+                $this->builder = $builder;
+            }
+
+            public function __toString()
+            {
+                $this->builder->setConfig('name', 'after');
+                return 'field_first';
+            }
+        };
+        $transform = new Transform\NamespaceFieldKey($builder);
+
+        $this->assertSame(
+            [['key' => 'field_before_first'], ['key' => 'field_after_second']],
+            $transform->transform([['key' => $value], ['key' => 'field_second']])
+        );
+    }
 }
