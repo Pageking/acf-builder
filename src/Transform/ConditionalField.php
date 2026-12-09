@@ -42,6 +42,7 @@ class ConditionalField extends RecursiveTransform
         $builder = $this->getBuilder();
         $fieldName = $config['field'];
 
+        // The namespace transform can resolve references to an enclosing field group later.
         if (!$builder->fieldExists($fieldName)) {
             $config['_field_does_not_exist'] = $fieldName;
         } elseif ($builder->getField($fieldName)->hasCustomKey()) {

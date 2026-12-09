@@ -28,6 +28,9 @@ class ConditionalLogic extends IterativeTransform
         return parent::getBuilder();
     }
 
+    /**
+     * Walk core field arrays directly while preserving inherited traversal for custom transforms.
+     */
     public function transform($config)
     {
         if (get_class($this) !== __CLASS__ || !is_array($config)) {
@@ -37,6 +40,10 @@ class ConditionalLogic extends IterativeTransform
         return $this->transformConditions($config);
     }
 
+    /**
+     * Resolve conditional logic as it is encountered, without probing unrelated settings.
+     * Keep the inherited traversal exclusions for field configuration that should be left intact.
+     */
     private function transformConditions(array $config)
     {
         foreach ($config as $key => $value) {

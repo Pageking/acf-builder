@@ -62,6 +62,9 @@ class NamespaceFieldKeyTest extends TestCase
         ]));
     }
 
+    /**
+     * Converting an object to a string can invalidate the prefix for subsequent fields.
+     */
     public function testGroupNameChangesDuringValueConversion()
     {
         $builder = new \StoutLogic\AcfBuilder\FlexibleContentBuilder(

@@ -51,6 +51,10 @@ class NamespaceFieldKey extends RecursiveTransform
         return $this->transformNamespace($config, array_fill_keys($this->keys, true), $namespace, $hasUnresolvedField);
     }
 
+    /**
+     * Apply the namespace while walking the field tree and flag unresolved conditional references.
+     * Only branches with deferred references need the second pass to search enclosing field groups.
+     */
     private function transformNamespace(array $config, array $keys, &$namespace, &$parentHasUnresolvedField)
     {
         $hasUnresolvedField = array_key_exists('_field_does_not_exist', $config);

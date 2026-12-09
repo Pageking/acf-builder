@@ -207,6 +207,9 @@ class FieldManager
         throw new FieldNotFoundException("Field `{$name}` not found.");
     }
 
+    /**
+     * Return the first exact field name match without throwing on an absent field.
+     */
     private function findFieldIndex($name)
     {
         foreach ($this->getFields() as $index => $field) {
